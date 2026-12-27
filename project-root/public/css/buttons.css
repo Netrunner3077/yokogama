@@ -1,4 +1,3 @@
-/* Кнопка бронирования */
 .booking-masterpiece {
     position: relative;
     text-align: center;
@@ -20,12 +19,23 @@
     position: relative;
     overflow: hidden;
     border: 3px solid white;
-    animation: floating-torii 3s ease-in-out infinite;
     transition: all 0.3s ease;
     z-index: 2;
+    cursor: pointer;
+    text-align: center;
 }
 
-.booking-button::before {
+.booking-button:hover {
+    color: white;
+    transform: scale(1.05);
+    box-shadow: 0 10px 25px rgba(188, 0, 45, 0.4);
+}
+
+.booking-button--hero {
+    animation: floating-torii 3s ease-in-out infinite;
+}
+
+.booking-button--hero::before {
     content: '';
     position: absolute;
     top: -10px;
@@ -38,7 +48,7 @@
     border-radius: 60px;
 }
 
-.booking-button::after {
+.booking-button--hero::after {
     content: url("/img/icons/torii-gate.svg");
     position: absolute;
     right: var(--spacing-md);
@@ -47,13 +57,12 @@
     font-size: 20pt;
 }
 
-.booking-button:hover {
+.booking-button--hero:hover {
     animation: none;
     transform: scale(1.1);
     box-shadow: 0 20px 40px rgba(188, 0, 45, 0.6);
 }
 
-/* Сакура вокруг кнопки */
 .sakura-petal {
     position: absolute;
     width: 15px;
@@ -101,7 +110,6 @@
     animation: sakura-petals 3s ease-in-out infinite 2.5s;
 }
 
-/* Кнопка чата */
 .chat-toggle {
     position: fixed;
     bottom: var(--spacing-md);
@@ -127,6 +135,8 @@
     box-shadow: 0 8px 25px rgba(188, 0, 45, 0.6);
 }
 
-.chat-toggle.chat-active {
-    background: linear-gradient(135deg, var(--secondary-color), #1e3a23);
+.chat-toggle-icon {
+    width: 30px;
+    height: 30px;
+    filter: invert(1);
 }

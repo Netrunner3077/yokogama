@@ -1,16 +1,18 @@
-console.log('Скрипты суши-бара "Йокогама" загружены');
-
-// Обработка ошибок
-window.addEventListener('error', function(e) {
-    console.error('Произошла ошибка:', e.error);
+document.addEventListener('DOMContentLoaded', function () {
+    initNavigation();
+    initSmoothScroll();
+    initAddToCart();
+    initChatButton();
 });
 
-// Основные скрипты для сайта
-document.addEventListener('DOMContentLoaded', function() {
-    // Скрипт для фиксированной навигации
+function initNavigation() {
     const mainNav = document.getElementById('mainNav');
+    const navToggle = document.getElementById('navToggle');
+    const navMenu = document.getElementById('navMenu');
+    const navOverlay = document.getElementById('navOverlay');
+
     if (mainNav) {
-        window.addEventListener('scroll', function() {
+        window.addEventListener('scroll', function () {
             if (window.scrollY > 100) {
                 mainNav.classList.add('scrolled');
             } else {
@@ -19,115 +21,127 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Плавная прокрутка для якорных ссылок
-    document.querySelectorAll('nav a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            e.preventDefault();
-            const target = document.querySelector(this.getAttribute('href'));
-            if (target) {
-                target.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
-            }
-        });
-    });
+    if (!navToggle || !navMenu) {
+        return;
+    }
 
-    // Анимация для лепестков сакуры
-    function createSakuraPetals() {
-        const petalsContainer = document.querySelector('.booking-masterpiece');
-        if (!petalsContainer) return;
-        
-        for (let i = 0; i < 12; i++) {
-            const petal = document.createElement('div');
-            petal.className = 'sakura-petal';
-            petal.style.left = Math.random() * 100 + '%';
-            petal.style.animationDelay = Math.random() * 3 + 's';
-            petal.style.animationDuration = (3 + Math.random() * 2) + 's';
-            petalsContainer.appendChild(petal);
+    function closeMenu() {
+        navToggle.classList.remove('active');
+        navMenu.classList.remove('active');
+        if (navOverlay) {
+            navOverlay.classList.remove('active');
         }
     }
 
-    createSakuraPetals();
-    
-    // Добавляем интерактивность кнопке бронирования
-    const bookingButton = document.querySelector('.booking-button');
-    if (bookingButton) {
-        bookingButton.addEventListener('mouseenter', function() {
-            this.style.animationPlayState = 'paused';
-        });
-        
-        bookingButton.addEventListener('mouseleave', function() {
-            this.style.animationPlayState = 'running';
-        });
+    navToggle.addEventListener('click', function () {
+        const isActive = navToggle.classList.contains('active');
+        navToggle.classList.toggle('active', !isActive);
+        navMenu.classList.toggle('active', !isActive);
+        if (navOverlay) {
+            navOverlay.classList.toggle('active', !isActive);
+        }
+    });
+
+    if (navOverlay) {
+        navOverlay.addEventListener('click', closeMenu);
     }
 
-    // Управление выпадающим меню
-    initializeNavigationMenu();
-    
-    // Инициализация чат-бота
-    initializeChatBot();
-});
+    navMenu.querySelectorAll('.nav-link').forEach(function (link) {
+        link.addEventListener('click', closeMenu);
+    });
 
-// Функция для инициализации выпадающего меню
-function initializeNavigationMenu() {
-    const navToggle = document.getElementById('navToggle');
-    const navMenu = document.getElementById('navMenu');
-    
-    if (navToggle && navMenu) {
-        // Открытие/закрытие меню по клику
-        navToggle.addEventListener('click', function() {
-            const isActive = this.classList.contains('active');
-            
-            if (isActive) {
-                this.classList.remove('active');
-                navMenu.classList.remove('active');
-            } else {
-                this.classList.add('active');
-                navMenu.classList.add('active');
-            }
-        });
-        
-        // Закрытие меню при клике на ссылку
-        navMenu.querySelectorAll('.nav-link').forEach(link => {
-            link.addEventListener('click', function() {
-                navToggle.classList.remove('active');
-                navMenu.classList.remove('active');
-            });
-        });
-        
-        // Закрытие меню при клике вне его области
-        document.addEventListener('click', function(e) {
-            if (!navToggle.contains(e.target) && !navMenu.contains(e.target)) {
-                navToggle.classList.remove('active');
-                navMenu.classList.remove('active');
-            }
-        });
-        
-        // Закрытие меню при изменении размера окна (на десктоп)
-        window.addEventListener('resize', function() {
-            if (window.innerWidth > 950) {
-                navToggle.classList.remove('active');
-                navMenu.classList.remove('active');
-            }
-        });
-    }
+    document.addEventListener('click', function (event) {
+        if (!navToggle.contains(event.target) && !navMenu.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 950) {
+            closeMenu();
+        }
+    });
 }
 
-// Функция для инициализации чат-бота
-function initializeChatBot() {
+function initSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+        anchor.addEventListener('click', function (event) {
+            const targetSelector = anchor.getAttribute('href');
+            if (!targetSelector || targetSelector === '#') {
+                return;
+            }
+            const target = document.querySelector(targetSelector);
+            if (target) {
+                event.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+}
+
+function updateCartCounters(count) {
+    document.querySelectorAll('.cart-count').forEach(function (element) {
+        element.textContent = String(count);
+    });
+}
+
+function initAddToCart() {
+    const forms = document.querySelectorAll('.add-to-cart-form');
+
+    forms.forEach(function (form) {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const button = form.querySelector('.add-to-cart-btn');
+            if (!button || button.disabled) {
+                return;
+            }
+
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Добавление...';
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const payload = await response.json();
+
+                if (!response.ok || payload.status !== 'success') {
+                    throw new Error(payload.message || 'Не удалось добавить товар.');
+                }
+
+                updateCartCounters(payload.count);
+                button.textContent = 'Добавлено!';
+                button.classList.add('is-added');
+
+                window.setTimeout(function () {
+                    button.textContent = originalText;
+                    button.classList.remove('is-added');
+                    button.disabled = false;
+                }, 1500);
+            } catch (error) {
+                button.textContent = 'Ошибка';
+                window.setTimeout(function () {
+                    button.textContent = originalText;
+                    button.disabled = false;
+                }, 1500);
+            }
+        });
+    });
+}
+
+function initChatButton() {
     const chatToggle = document.getElementById('chatToggle');
-    const chatContainer = document.getElementById('chatContainer');
-    
-    if (chatToggle && chatContainer) {
-        chatToggle.addEventListener('click', function() {
-            chatContainer.classList.toggle('chat-open');
-            this.classList.toggle('chat-active');
-        });
+    if (!chatToggle) {
+        return;
     }
-}
 
-// Функция для открытия чата
-function openChat() {
-    window.open('/chat', 'chat', 'width=400,height=600,menubar=no,toolbar=no,location=no');
+    chatToggle.addEventListener('click', function () {
+        window.open('/chat', 'chat', 'width=400,height=600,menubar=no,toolbar=no,location=no');
+    });
 }

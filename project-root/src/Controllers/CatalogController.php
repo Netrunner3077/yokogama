@@ -1,32 +1,74 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\Product;
+use PDO;
 
-class CatalogController extends Controller
+final class CatalogController extends Controller
 {
+    private Product $products;
+
+    public function __construct(PDO $pdo)
+    {
+        $this->products = new Product($pdo);
+    }
+
     public function index(): void
     {
-        $productModel = new Product();
+        $categorySlug = is_string($_GET['category'] ?? null) ? trim($_GET['category']) : '';
+        $currentCategory = null;
 
-        // Получаем параметр фильтрации из URL (например, /catalog?category=sushi)
-        $categorySlug = $_GET['category'] ?? null;
+        if ($categorySlug !== '') {
+            $currentCategory = $this->products->findCategoryBySlug($categorySlug);
+            if ($currentCategory === null) {
+                (new ErrorController())->notFound();
 
-        if ($categorySlug) {
-            $products = $productModel->getByCategorySlug($categorySlug);
+                return;
+            }
+            $products = $this->products->byCategorySlug($categorySlug);
         } else {
-            $products = $productModel->getAll();
+            $products = $this->products->available();
         }
 
-        $categories = $productModel->getCategories();
-
         $this->render('catalog', [
-            'title' => 'Каталог',
+            'title' => 'Каталог — Йокогама',
+            'description' => 'Каталог блюд суши-бара Йокогама: сашими, суши, роллы.',
+            'breadcrumbs' => [
+                ['label' => 'Главная', 'url' => '/#hd'],
+                ['label' => 'Каталог'],
+            ],
+            'isHome' => false,
+            'categories' => $this->products->categories(),
             'products' => $products,
-            'categories' => $categories,
-            'currentCategory' => $categorySlug
+            'currentCategory' => $currentCategory,
+        ]);
+    }
+
+    public function category(string $slug, string $title, string $japaneseTitle): void
+    {
+        $category = $this->products->findCategoryBySlug($slug);
+        if ($category === null) {
+            (new ErrorController())->notFound();
+
+            return;
+        }
+
+        $this->render('category', [
+            'title' => $title . ' — Йокогама',
+            'description' => $title . ' в суши-баре Йокогама.',
+            'breadcrumbs' => [
+                ['label' => 'Главная', 'url' => '/#hd'],
+                ['label' => 'Каталог', 'url' => '/catalog'],
+                ['label' => $title],
+            ],
+            'isHome' => false,
+            'category' => $category,
+            'japaneseTitle' => $japaneseTitle,
+            'products' => $this->products->byCategorySlug($slug),
         ]);
     }
 }

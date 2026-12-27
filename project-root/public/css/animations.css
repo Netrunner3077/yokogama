@@ -1,12 +1,10 @@
-/* Анимации навигации */
-@keyframes navlinks {
+﻿@keyframes navlinks {
     60% { color: black; }
     100% {
         color: var(--primary-color);
         transform: translateX(10px);
     }
 }
-
 @keyframes footerlink {
     from {
         left: -100pt;
@@ -29,15 +27,12 @@
         transform: scale(1, 1);
     }
 }
-
 @keyframes sakura-fall {
     0% { transform: translateY(-100px) rotate(0deg); opacity: 0; }
     10% { opacity: 1; }
     90% { opacity: 1; }
     100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
 }
-
-/* Анимации для кнопки бронирования */
 @keyframes floating-torii {
     0%, 100% {
         transform: translateY(0) scale(1);
@@ -48,7 +43,6 @@
         box-shadow: 0 15px 30px rgba(188, 0, 45, 0.5);
     }
 }
-
 @keyframes torii-gate {
     0% {
         clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
@@ -66,7 +60,6 @@
         clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
     }
 }
-
 @keyframes sakura-petals {
     0% {
         transform: translateY(-100px) rotate(0deg);
@@ -83,23 +76,18 @@
         opacity: 0;
     }
 }
-
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes pulse {
     0% { opacity: 1; }
     50% { opacity: 0.5; }
     100% { opacity: 1; }
 }
-
-/* Утилитарные классы анимаций */
 .fade-in {
     animation: fadeIn 0.8s ease-in;
 }
-
 .pulse {
     animation: pulse 2s infinite;
 }
