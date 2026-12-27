@@ -1,5 +1,4 @@
-/* Шапка */
-header {
+.site-hero {
     box-sizing: border-box;
     min-height: 100vh;
     border: 10px solid var(--primary-color);
@@ -13,13 +12,13 @@ header {
     box-shadow: var(--shadow-large);
 }
 
-header h1:first-of-type {
+.site-hero h1:first-of-type {
     font-size: 30pt;
     text-align: right;
     color: var(--primary-color);
 }
 
-header h1:last-of-type {
+.site-hero h1:last-of-type {
     font-size: 64pt;
     font-variant: small-caps;
     letter-spacing: 8pt;
@@ -31,7 +30,7 @@ header h1:last-of-type {
     background-clip: text;
 }
 
-header address {
+.site-hero address {
     font-size: 18pt;
     text-align: right;
     margin: 12pt 8pt;
@@ -54,7 +53,6 @@ header address {
     padding-left: var(--spacing-sm);
 }
 
-/* Позиционирование элементов в шапке */
 .pos1, .pos2, .pos3, .pos4, .pos5 {
     position: relative;
     text-align: center;

@@ -2,32 +2,32 @@ class ChatBot {
     constructor() {
         this.faq = [
             {
-                question: "Какие способы оплаты вы принимаете?",
-                answer: "Мы принимаем банковские карты (Visa, Mastercard, Мир), электронные кошельки (ЮMoney, Qiwi), и банковские переводы."
+                question: 'Какие способы оплаты вы принимаете?',
+                answer: 'Мы принимаем наличные, банковские карты курьеру, а также онлайн-оплату на сайте (демо-режим).'
             },
             {
-                question: "Как долго обрабатывается заказ?",
-                answer: "Обработка заказа занимает от 1 до 24 часов. В выходные дни обработка может занять больше времени."
+                question: 'Как долго готовится и доставляется заказ?',
+                answer: 'Доставка занимает 45–60 минут. Бесплатная доставка действует при заказе от 1000 рублей.'
             },
             {
-                question: "Есть ли доставка в мой город?",
-                answer: "Доставка осуществляется по всей России. Сроки и стоимость доставки зависят от вашего местоположения."
+                question: 'Как забронировать столик?',
+                answer: 'Откройте раздел «Заказ столика», выберите дату, время и количество гостей — мы подтвердим бронь по телефону.'
             },
             {
-                question: "Как вернуть товар?",
-                answer: "Для возврата товара обратитесь в нашу службу поддержки в течение 14 дней с момента получения заказа."
+                question: 'Какие у вас часы работы?',
+                answer: 'С понедельника по четверг мы работаем с 12:00 до 22:00, в пятницу и субботу — до 23:00, в воскресенье — до 21:00.'
             },
             {
-                question: "Где посмотреть статус заказа?",
-                answer: "Статус заказа можно посмотреть в личном кабинете или отследить по трек-номеру, который мы высылаем на email."
+                question: 'Есть ли у вас вегетарианские блюда?',
+                answer: 'Да, у нас есть роллы и салаты без рыбы и мяса. Уточните состав блюда у официанта или в комментарии к заказу.'
             },
             {
-                question: "Какие у вас часы работы?",
-                answer: "Мы работаем с 12:00 до 22:00 ежедневно. В выходные с 14:00 до 20:00."
+                question: 'Где вы находитесь?',
+                answer: 'Наш суши-бар находится по адресу: Москва, ул. Зелёной Рощи, 17.'
             },
             {
-                question: "Есть ли веганские блюда?",
-                answer: "Да, у нас есть специальное веганское меню с роллами и салатами."
+                question: 'Есть ли акции?',
+                answer: 'Да, по будням с 16:00 до 19:00 действует акция «4-й ролл в подарок» при покупке трёх суши или роллов.'
             }
         ];
 
@@ -42,41 +42,37 @@ class ChatBot {
         this.sendButton = document.getElementById('sendButton');
         this.quickQuestions = document.getElementById('quickQuestions');
         this.modal = document.getElementById('messengerModal');
-        this.closeModal = document.querySelector('.close');
+        this.closeModal = document.getElementById('closeModal');
     }
 
     setupEventListeners() {
         this.sendButton.addEventListener('click', () => this.handleUserMessage());
-        this.userInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
+        this.userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
                 this.handleUserMessage();
             }
         });
 
-        this.closeModal.addEventListener('click', () => {
-            this.modal.style.display = 'none';
-        });
+        this.closeModal.addEventListener('click', () => this.hideMessengerModal());
 
-        window.addEventListener('click', (e) => {
-            if (e.target === this.modal) {
-                this.modal.style.display = 'none';
+        window.addEventListener('click', (event) => {
+            if (event.target === this.modal) {
+                this.hideMessengerModal();
             }
         });
 
-        // Обработчики для кнопок мессенджеров
-        document.querySelectorAll('.messenger-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const type = e.target.classList[1];
-                this.redirectToMessenger(type);
+        document.querySelectorAll('.messenger-btn').forEach((button) => {
+            button.addEventListener('click', () => {
+                this.redirectToMessenger(button.dataset.messenger || '');
             });
         });
     }
 
     showQuickQuestions() {
         this.quickQuestions.innerHTML = '';
-        // Показываем только первые 4 вопроса для компактности
-        this.faq.slice(0, 4).forEach((item, index) => {
+        this.faq.slice(0, 4).forEach((item) => {
             const button = document.createElement('button');
+            button.type = 'button';
             button.className = 'quick-question';
             button.textContent = item.question;
             button.addEventListener('click', () => {
@@ -89,71 +85,73 @@ class ChatBot {
 
     handleUserMessage() {
         const message = this.userInput.value.trim();
-        if (!message) return;
+        if (!message) {
+            return;
+        }
 
         this.addMessage(message, 'user');
         this.userInput.value = '';
 
-        // Имитация задержки ответа
-        setTimeout(() => {
+        window.setTimeout(() => {
             this.processMessage(message);
-        }, 1000);
+        }, 600);
     }
 
     processMessage(message) {
-        const foundFAQ = this.faq.find(item => 
-            item.question.toLowerCase().includes(message.toLowerCase()) ||
-            message.toLowerCase().includes(item.question.toLowerCase())
-        );
+        const normalized = message.toLowerCase();
+        const foundFAQ = this.faq.find((item) => {
+            const question = item.question.toLowerCase();
+            const words = question.replace(/[?.,!]/g, '').split(' ').filter((word) => word.length > 4);
+            return question.includes(normalized) || normalized.includes(question)
+                || words.some((word) => normalized.includes(word));
+        });
 
         if (foundFAQ) {
             this.addMessage(foundFAQ.answer, 'bot');
-        } else {
-            this.addMessage("Извините, я не нашел ответ на ваш вопрос. Давайте соединим вас со специалистом!", 'bot');
-            setTimeout(() => {
-                this.showMessengerModal();
-            }, 1500);
+            return;
         }
+
+        this.addMessage('Извините, я не нашел ответ на ваш вопрос. Давайте соединим вас со специалистом!', 'bot');
+        window.setTimeout(() => {
+            this.showMessengerModal();
+        }, 1000);
     }
 
     addMessage(text, type) {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${type}-message`;
-        
+
         const contentDiv = document.createElement('div');
         contentDiv.className = 'message-content';
         contentDiv.textContent = text;
-        
+
         messageDiv.appendChild(contentDiv);
         this.chatMessages.appendChild(messageDiv);
-        
-        // Прокрутка к последнему сообщению
         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
     }
 
     showMessengerModal() {
-        this.modal.style.display = 'flex';
+        this.modal.classList.add('is-open');
+    }
+
+    hideMessengerModal() {
+        this.modal.classList.remove('is-open');
     }
 
     redirectToMessenger(type) {
-        let url = '';
-        switch(type) {
-            case 'telegram':
-                url = 'https://t.me/yokogama_support';
-                break;
-            case 'whatsapp':
-                url = 'https://wa.me/74951234567';
-                break;
-            case 'viber':
-                url = 'viber://chat?number=%2B74951234567';
-                break;
+        const links = {
+            telegram: 'https://t.me/yokogama_support',
+            whatsapp: 'https://wa.me/74951234567',
+            viber: 'viber://chat?number=%2B74951234567'
+        };
+        const url = links[type];
+        if (url) {
+            window.open(url, '_blank', 'noopener');
         }
-        window.open(url, '_blank');
-        this.modal.style.display = 'none';
+        this.hideMessengerModal();
     }
 }
 
-// Инициализация чат-бота при загрузке страницы
 document.addEventListener('DOMContentLoaded', () => {
     new ChatBot();
 });

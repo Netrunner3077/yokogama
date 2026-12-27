@@ -1,67 +1,185 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Models;
 
-use App\Core\Database;
 use PDO;
+use RuntimeException;
+use Throwable;
 
-class Order
+final class Order
 {
-    public function create(array $data, array $items): bool
+    public const STATUSES = ['new', 'processing', 'delivering', 'completed', 'cancelled'];
+
+    public const PAYMENT_METHODS = ['cash', 'card_on_delivery', 'online'];
+
+    public function __construct(private PDO $pdo)
     {
-        $pdo = Database::getConnection();
-        
+    }
+
+    public function create(array $data, array $items, ?int $userId): array
+    {
+        if ($items === []) {
+            throw new RuntimeException('Корзина пуста.');
+        }
+
+        $this->pdo->beginTransaction();
+
         try {
-            $pdo->beginTransaction();
+            $paymentMethod = (string) $data['payment_method'];
+            $token = $paymentMethod === 'online' ? bin2hex(random_bytes(32)) : null;
+            $options = $data['options'] ?? [];
+            $optionsJson = $options === [] ? null : json_encode($options, JSON_UNESCAPED_UNICODE);
 
-            // 1. Создаем сам заказ
-            $stmt = $pdo->prepare("
-                INSERT INTO orders (customer_name, phone, address, delivery_time, status) 
-                VALUES (:name, :phone, :address, :time, 'new')
-            ");
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO orders
+                    (user_id, customer_name, phone, address, delivery_time, comment, options, status, payment_method, payment_token)
+                 VALUES
+                    (:user_id, :customer_name, :phone, :address, :delivery_time, :comment, :options, :status, :payment_method, :payment_token)'
+            );
             $stmt->execute([
-                'name' => $data['name'] ?? 'Клиент',
-                'phone' => $data['phone'],
-                'address' => $data['address'],
-                'time' => $data['delivery_time'] ?: null
+                'user_id' => $userId,
+                'customer_name' => (string) $data['name'],
+                'phone' => (string) $data['phone'],
+                'address' => (string) $data['address'],
+                'delivery_time' => $data['delivery_time'] !== '' ? (string) $data['delivery_time'] : null,
+                'comment' => $data['comment'] !== '' ? (string) $data['comment'] : null,
+                'options' => $optionsJson,
+                'status' => 'new',
+                'payment_method' => $paymentMethod,
+                'payment_token' => $token,
             ]);
-            
-            $orderId = $pdo->lastInsertId();
-            $totalPrice = 0;
 
-            // 2. Добавляем товары в заказ (если массив с блюдами передан)
-            if (!empty($items)) {
-                $stmtItem = $pdo->prepare("
-                    INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase) 
-                    VALUES (:order_id, :product_id, 1, :price)
-                ");
-                $stmtProduct = $pdo->prepare("SELECT price FROM products WHERE id = :id");
-                
-                foreach ($items as $productId) {
-                    $stmtProduct->execute(['id' => $productId]);
-                    $product = $stmtProduct->fetch();
-                    
-                    if ($product) {
-                        $stmtItem->execute([
-                            'order_id' => $orderId,
-                            'product_id' => $productId,
-                            'price' => $product['price']
-                        ]);
-                        $totalPrice += $product['price'];
-                    }
+            $orderId = (int) $this->pdo->lastInsertId();
+            $priceStmt = $this->pdo->prepare('SELECT price FROM products WHERE id = :id AND unavailable_at IS NULL');
+            $itemStmt = $this->pdo->prepare(
+                'INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase)
+                 VALUES (:order_id, :product_id, :quantity, :price)'
+            );
+
+            $total = 0.0;
+            foreach ($items as $item) {
+                $productId = (int) $item['id'];
+                $quantity = (int) $item['quantity'];
+                if ($productId <= 0 || $quantity < 1) {
+                    continue;
                 }
+
+                $priceStmt->execute(['id' => $productId]);
+                $price = $priceStmt->fetchColumn();
+                if ($price === false) {
+                    throw new RuntimeException('Товар недоступен.');
+                }
+
+                $price = (float) $price;
+                $itemStmt->execute([
+                    'order_id' => $orderId,
+                    'product_id' => $productId,
+                    'quantity' => min(99, $quantity),
+                    'price' => $price,
+                ]);
+                $total += $price * min(99, $quantity);
             }
 
-            // 3. Обновляем итоговую сумму заказа
-            $pdo->prepare("UPDATE orders SET total_price = :total WHERE id = :id")
-                ->execute(['total' => $totalPrice, 'id' => $orderId]);
+            if ($total <= 0.0) {
+                throw new RuntimeException('Не удалось рассчитать сумму заказа.');
+            }
 
-            $pdo->commit();
-            return true;
+            $this->pdo->prepare('UPDATE orders SET total_price = :total WHERE id = :id')
+                ->execute(['total' => $total, 'id' => $orderId]);
 
-        } catch (\Exception $e) {
-            $pdo->rollBack();
-            error_log("Ошибка при создании заказа: " . $e->getMessage());
-            return false;
+            $this->pdo->commit();
+
+            return ['id' => $orderId, 'payment_token' => $token, 'total' => $total];
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
         }
+    }
+
+    public function find(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM orders WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $order = $stmt->fetch();
+
+        return $order === false ? null : $order;
+    }
+
+    public function findByToken(string $token): ?array
+    {
+        if (preg_match('~\A[a-f0-9]{64}\z~', $token) !== 1) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare('SELECT * FROM orders WHERE payment_token = :token');
+        $stmt->execute(['token' => $token]);
+        $order = $stmt->fetch();
+
+        return $order === false ? null : $order;
+    }
+
+    public function items(int $orderId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT oi.*, p.name, p.image_path
+             FROM order_items oi
+             JOIN products p ON oi.product_id = p.id
+             WHERE oi.order_id = :order_id
+             ORDER BY oi.id'
+        );
+        $stmt->execute(['order_id' => $orderId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function markPaid(int $id): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE orders
+             SET paid_at = UTC_TIMESTAMP(), status = 'processing'
+             WHERE id = :id AND paid_at IS NULL AND payment_method = 'online'"
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function forUser(int $userId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM orders WHERE user_id = :user_id ORDER BY created_at DESC, id DESC'
+        );
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function all(): array
+    {
+        return $this->pdo->query(
+            'SELECT o.*, u.email AS user_email
+             FROM orders o
+             LEFT JOIN users u ON o.user_id = u.id
+             ORDER BY o.created_at DESC, o.id DESC'
+        )->fetchAll();
+    }
+
+    public function updateStatus(int $id, string $status): void
+    {
+        if (!in_array($status, self::STATUSES, true)) {
+            return;
+        }
+
+        $stmt = $this->pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
+        $stmt->execute(['status' => $status, 'id' => $id]);
+    }
+
+    public function count(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn();
     }
 }

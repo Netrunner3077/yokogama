@@ -9,8 +9,9 @@
 # Логи контейнеров
 *.log
 
-# --- Зависимости (для будущего) ---
+# --- Зависимости ---
 /vendor/
+/project-root/vendor/
 /node_modules/
 
 # --- Временные файлы и кэш ---
@@ -35,3 +36,9 @@ Desktop.ini
 *.exe
 *.dll
 *.so
+
+# --- AI Контекст и документация сессии ---
+AGENTS.md
+docs/SESSION_NOTES.md
+docs/BRANCHES.md
+docs/SPEC.md

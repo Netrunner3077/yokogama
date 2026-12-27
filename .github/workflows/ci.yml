@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, session
+          tools: composer:v2
+      - name: Install Composer dependencies
+        working-directory: project-root
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Validate Composer configuration
+        working-directory: project-root
+        run: composer validate --strict
+      - name: Lint PHP files
+        shell: bash
+        run: find project-root docker -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run unit tests
+        run: php project-root/tests/run.php
+
+  js-and-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check JavaScript syntax
+        run: |
+          node --check project-root/public/js/main.js
+          node --check project-root/public/js/chat.js
+      - name: Validate docker compose configuration
+        run: cp .env.example .env && docker compose config --quiet
