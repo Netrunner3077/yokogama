@@ -5,30 +5,31 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
-use App\Core\Controller;
-use App\Core\Validator;
-use App\Models\Booking;
-use App\Models\Order;
-use App\Models\Product;
+use App\Core\View;
+use App\Models\BookingRepository;
+use App\Models\CartService;
+use App\Models\OrderRepository;
+use App\Models\Page;
+use App\Models\ProductRepository;
 use App\Models\UserRepository;
 use PDO;
 use Throwable;
 
-final class AdminController extends Controller
+final class AdminController
 {
-    private Product $products;
+    private ProductRepository $products;
 
-    private Order $orders;
+    private OrderRepository $orders;
 
-    private Booking $bookings;
+    private BookingRepository $bookings;
 
     private UserRepository $users;
 
     public function __construct(PDO $pdo)
     {
-        $this->products = new Product($pdo);
-        $this->orders = new Order($pdo);
-        $this->bookings = new Booking($pdo);
+        $this->products = new ProductRepository($pdo);
+        $this->orders = new OrderRepository($pdo);
+        $this->bookings = new BookingRepository($pdo);
         $this->users = new UserRepository($pdo);
     }
 
@@ -36,26 +37,20 @@ final class AdminController extends Controller
     {
         Auth::requireAdmin();
 
-        $this->render('admin', [
-            'title' => 'Админка — Йокогама',
-            'description' => 'Панель администратора суши-бара Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Админка'],
-            ],
-            'isHome' => false,
-            'stats' => [
-                'products' => count($this->products->all()),
-                'orders' => $this->orders->count(),
-                'bookings' => $this->bookings->count(),
-                'users' => $this->users->count(),
-            ],
-            'products' => $this->products->all(),
-            'orders' => $this->orders->all(),
-            'bookings' => $this->bookings->all(),
-            'orderStatuses' => Order::STATUSES,
-            'bookingStatuses' => Booking::STATUSES,
-        ]);
+        $data = Page::getData('admin');
+        $data['stats'] = [
+            'products' => count($this->products->all()),
+            'orders' => $this->orders->count(),
+            'bookings' => $this->bookings->count(),
+            'users' => $this->users->count(),
+        ];
+        $data['products'] = $this->products->all();
+        $data['orders'] = $this->orders->all();
+        $data['bookings'] = $this->bookings->all();
+        $data['orderStatuses'] = OrderRepository::STATUSES;
+        $data['bookingStatuses'] = BookingRepository::STATUSES;
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('admin', $data);
     }
 
     public function newProduct(): void
@@ -75,7 +70,9 @@ final class AdminController extends Controller
         Auth::requireAdmin();
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите сохранение.');
-            $this->redirect('/admin');
+            header('Location: /admin');
+
+            return;
         }
 
         $id = (int) ($_POST['id'] ?? 0);
@@ -85,29 +82,45 @@ final class AdminController extends Controller
         $priceRaw = trim((string) ($_POST['price'] ?? ''));
         $imagePath = trim((string) ($_POST['image_path'] ?? ''));
         $available = isset($_POST['available']);
+        $formLocation = $id > 0 ? '/admin/product/' . $id : '/admin/product/new';
 
         if ($this->products->findCategoryById($categoryId) === null) {
             Auth::flash('error', 'Выберите корректную категорию.');
-            $this->redirect($id > 0 ? '/admin/product/' . $id : '/admin/product/new');
-        }
-        if (!Validator::length($name, 2, 150)) {
-            Auth::flash('error', 'Название должно быть от 2 до 150 символов.');
-            $this->redirect($id > 0 ? '/admin/product/' . $id : '/admin/product/new');
-        }
-        if (mb_strlen($description, 'UTF-8') > 2000) {
-            Auth::flash('error', 'Описание должно быть не длиннее 2000 символов.');
-            $this->redirect($id > 0 ? '/admin/product/' . $id : '/admin/product/new');
-        }
-        if (!is_numeric($priceRaw) || (float) $priceRaw <= 0 || (float) $priceRaw > 100000) {
-            Auth::flash('error', 'Цена должна быть числом больше 0 и не больше 100000.');
-            $this->redirect($id > 0 ? '/admin/product/' . $id : '/admin/product/new');
-        }
-        if (mb_strlen($imagePath, 'UTF-8') > 255) {
-            Auth::flash('error', 'Путь к изображению слишком длинный.');
-            $this->redirect($id > 0 ? '/admin/product/' . $id : '/admin/product/new');
+            header('Location: ' . $formLocation);
+
+            return;
         }
 
-        $existing = $id > 0 ? $this->products->find($id) : null;
+        $nameLength = mb_strlen($name, 'UTF-8');
+        if ($nameLength < 2 || $nameLength > 150) {
+            Auth::flash('error', 'Название должно быть от 2 до 150 символов.');
+            header('Location: ' . $formLocation);
+
+            return;
+        }
+
+        if (mb_strlen($description, 'UTF-8') > 2000) {
+            Auth::flash('error', 'Описание должно быть не длиннее 2000 символов.');
+            header('Location: ' . $formLocation);
+
+            return;
+        }
+
+        if (!is_numeric($priceRaw) || (float) $priceRaw <= 0 || (float) $priceRaw > 100000) {
+            Auth::flash('error', 'Цена должна быть числом больше 0 и не больше 100000.');
+            header('Location: ' . $formLocation);
+
+            return;
+        }
+
+        if (mb_strlen($imagePath, 'UTF-8') > 255) {
+            Auth::flash('error', 'Путь к изображению слишком длинный.');
+            header('Location: ' . $formLocation);
+
+            return;
+        }
+
+        $existing = $id > 0 ? $this->products->findById($id) : null;
         if ($id > 0 && $existing === null) {
             (new ErrorController())->notFound();
 
@@ -119,7 +132,7 @@ final class AdminController extends Controller
             $unavailableAt = $existing['unavailable_at'] ?? gmdate('Y-m-d H:i:s');
         }
 
-        $data = [
+        $productData = [
             'category_id' => $categoryId,
             'name' => $name,
             'description' => $description,
@@ -130,10 +143,10 @@ final class AdminController extends Controller
 
         try {
             if ($id > 0) {
-                $this->products->update($id, $data);
+                $this->products->update($id, $productData);
                 Auth::flash('success', 'Блюдо обновлено.');
             } else {
-                $this->products->create($data);
+                $this->products->create($productData);
                 Auth::flash('success', 'Блюдо добавлено.');
             }
         } catch (Throwable $exception) {
@@ -141,7 +154,7 @@ final class AdminController extends Controller
             Auth::flash('error', 'Не удалось сохранить блюдо.');
         }
 
-        $this->redirect('/admin');
+        header('Location: /admin');
     }
 
     public function toggleAvailability(string $id): void
@@ -149,10 +162,12 @@ final class AdminController extends Controller
         Auth::requireAdmin();
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите действие.');
-            $this->redirect('/admin');
+            header('Location: /admin');
+
+            return;
         }
 
-        $product = $this->products->find((int) $id);
+        $product = $this->products->findById((int) $id);
         if ($product === null) {
             (new ErrorController())->notFound();
 
@@ -161,7 +176,7 @@ final class AdminController extends Controller
 
         $this->products->setUnavailable((int) $id, $product['unavailable_at'] === null);
         Auth::flash('success', $product['unavailable_at'] === null ? 'Блюдо скрыто из меню.' : 'Блюдо снова доступно.');
-        $this->redirect('/admin');
+        header('Location: /admin');
     }
 
     public function updateOrderStatus(string $id): void
@@ -169,18 +184,22 @@ final class AdminController extends Controller
         Auth::requireAdmin();
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите действие.');
-            $this->redirect('/admin');
+            header('Location: /admin');
+
+            return;
         }
 
         $status = (string) ($_POST['status'] ?? '');
-        if (!in_array($status, Order::STATUSES, true) || $this->orders->find((int) $id) === null) {
+        if (!in_array($status, OrderRepository::STATUSES, true) || $this->orders->findById((int) $id) === null) {
             Auth::flash('error', 'Некорректный статус или заказ не найден.');
-            $this->redirect('/admin');
+            header('Location: /admin');
+
+            return;
         }
 
         $this->orders->updateStatus((int) $id, $status);
         Auth::flash('success', 'Статус заказа обновлён.');
-        $this->redirect('/admin');
+        header('Location: /admin');
     }
 
     public function updateBookingStatus(string $id): void
@@ -188,25 +207,29 @@ final class AdminController extends Controller
         Auth::requireAdmin();
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите действие.');
-            $this->redirect('/admin');
+            header('Location: /admin');
+
+            return;
         }
 
         $status = (string) ($_POST['status'] ?? '');
-        if (!in_array($status, Booking::STATUSES, true)) {
+        if (!in_array($status, BookingRepository::STATUSES, true)) {
             Auth::flash('error', 'Некорректный статус бронирования.');
-            $this->redirect('/admin');
+            header('Location: /admin');
+
+            return;
         }
 
         $this->bookings->updateStatus((int) $id, $status);
         Auth::flash('success', 'Статус бронирования обновлён.');
-        $this->redirect('/admin');
+        header('Location: /admin');
     }
 
     private function renderProductForm(?int $id): void
     {
         $product = null;
         if ($id !== null) {
-            $product = $this->products->find($id);
+            $product = $this->products->findById($id);
             if ($product === null) {
                 (new ErrorController())->notFound();
 
@@ -214,17 +237,16 @@ final class AdminController extends Controller
             }
         }
 
-        $this->render('admin_product', [
-            'title' => $product === null ? 'Новое блюдо — Йокогама' : 'Редактирование блюда — Йокогама',
-            'description' => 'Управление меню суши-бара Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Админка', 'url' => '/admin'],
-                ['label' => $product === null ? 'Новое блюдо' : 'Редактирование блюда'],
-            ],
-            'isHome' => false,
-            'product' => $product,
-            'categories' => $this->products->categories(),
-        ]);
+        $data = Page::getData('admin_product');
+        $data['title'] = $product === null ? 'Новое блюдо — Йокогама' : 'Редактирование блюда — Йокогама';
+        $data['breadcrumbs'] = [
+            Page::HOME_LINK,
+            ['url' => '/admin', 'label' => 'Админка'],
+            ['label' => $product === null ? 'Новое блюдо' : 'Редактирование блюда'],
+        ];
+        $data['product'] = $product;
+        $data['categories'] = $this->products->categories();
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('admin_product', $data);
     }
 }

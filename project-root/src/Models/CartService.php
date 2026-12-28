@@ -6,9 +6,9 @@ namespace App\Models;
 
 use PDO;
 
-final class Cart
+final class CartService
 {
-    public function __construct(private PDO $pdo)
+    public function __construct(private readonly PDO $pdo)
     {
         self::ensureSession();
     }
@@ -75,15 +75,15 @@ final class Cart
 
         $ids = array_map('intval', array_keys($cart));
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             "SELECT p.*, c.name AS category_name
              FROM products p
              JOIN categories c ON p.category_id = c.id
              WHERE p.unavailable_at IS NULL AND p.id IN ($placeholders)
              ORDER BY p.id"
         );
-        $stmt->execute($ids);
-        $products = $stmt->fetchAll();
+        $statement->execute($ids);
+        $products = $statement->fetchAll();
 
         $items = [];
         foreach ($products as $product) {
@@ -123,10 +123,10 @@ final class Cart
 
     private function isAvailable(int $productId): bool
     {
-        $stmt = $this->pdo->prepare('SELECT 1 FROM products WHERE id = :id AND unavailable_at IS NULL');
-        $stmt->execute(['id' => $productId]);
+        $statement = $this->pdo->prepare('SELECT 1 FROM products WHERE id = :id AND unavailable_at IS NULL');
+        $statement->execute(['id' => $productId]);
 
-        return $stmt->fetchColumn() !== false;
+        return $statement->fetchColumn() !== false;
     }
 
     private static function ensureSession(): void

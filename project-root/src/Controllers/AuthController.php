@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
-use App\Core\Controller;
-use App\Core\Validator;
+use App\Core\View;
+use App\Models\CartService;
+use App\Models\Page;
 use App\Models\UserRepository;
 use PDO;
 use PDOException;
 use Throwable;
 
-final class AuthController extends Controller
+final class AuthController
 {
     private UserRepository $users;
 
@@ -24,25 +25,23 @@ final class AuthController extends Controller
     public function index(): void
     {
         if (Auth::check()) {
-            $this->redirect(Auth::isAdmin() ? '/admin' : '/account');
+            header('Location: ' . (Auth::isAdmin() ? '/admin' : '/account'));
+
+            return;
         }
 
-        $this->render('auth', [
-            'title' => 'Вход и регистрация — Йокогама',
-            'description' => 'Вход в личный кабинет и регистрация в суши-баре Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Вход'],
-            ],
-            'isHome' => false,
-        ]);
+        $data = Page::getData('auth');
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('auth', $data);
     }
 
     public function login(): void
     {
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите вход.');
-            $this->redirect('/auth#login');
+            header('Location: /auth#login');
+
+            return;
         }
 
         $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')), 'UTF-8');
@@ -50,7 +49,9 @@ final class AuthController extends Controller
 
         if ($email === '' || $password === '') {
             Auth::flash('error', 'Введите email и пароль.');
-            $this->redirect('/auth#login');
+            header('Location: /auth#login');
+
+            return;
         }
 
         try {
@@ -58,24 +59,30 @@ final class AuthController extends Controller
         } catch (Throwable $exception) {
             error_log('Login: ' . $exception->getMessage());
             Auth::flash('error', 'База данных временно недоступна.');
-            $this->redirect('/auth#login');
+            header('Location: /auth#login');
+
+            return;
         }
 
         if ($user === null || !password_verify($password, (string) $user['password_hash'])) {
             Auth::flash('error', 'Неверный email или пароль.');
-            $this->redirect('/auth#login');
+            header('Location: /auth#login');
+
+            return;
         }
 
         Auth::login($user);
         Auth::flash('success', 'Вы вошли в аккаунт.');
-        $this->redirect(($user['role'] ?? '') === 'admin' ? '/admin' : '/account');
+        header('Location: ' . (($user['role'] ?? '') === 'admin' ? '/admin' : '/account'));
     }
 
     public function register(): void
     {
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите регистрацию.');
-            $this->redirect('/auth#register');
+            header('Location: /auth#register');
+
+            return;
         }
 
         $name = trim((string) ($_POST['name'] ?? ''));
@@ -87,33 +94,25 @@ final class AuthController extends Controller
 
         if (!$agreed) {
             Auth::flash('error', 'Подтвердите согласие с условиями использования.');
-            $this->redirect('/auth#register');
+            header('Location: /auth#register');
+
+            return;
         }
-        if (!Validator::length($name, 2, 100)) {
-            Auth::flash('error', 'Имя должно быть от 2 до 100 символов.');
-            $this->redirect('/auth#register');
-        }
-        if (!Validator::email($email)) {
-            Auth::flash('error', 'Введите корректный email.');
-            $this->redirect('/auth#register');
-        }
-        if ($phone !== '' && !Validator::phone($phone)) {
-            Auth::flash('error', 'Введите корректный телефон.');
-            $this->redirect('/auth#register');
-        }
-        if (mb_strlen($password, 'UTF-8') < 8 || mb_strlen($password, 'UTF-8') > 72) {
-            Auth::flash('error', 'Пароль должен быть от 8 до 72 символов.');
-            $this->redirect('/auth#register');
-        }
-        if (!hash_equals($password, $passwordConfirm)) {
-            Auth::flash('error', 'Пароли не совпадают.');
-            $this->redirect('/auth#register');
+
+        $error = $this->validateRegistration($name, $email, $phone, $password, $passwordConfirm);
+        if ($error !== null) {
+            Auth::flash('error', $error);
+            header('Location: /auth#register');
+
+            return;
         }
 
         try {
             if ($this->users->emailExists($email)) {
                 Auth::flash('error', 'Этот email уже зарегистрирован.');
-                $this->redirect('/auth#register');
+                header('Location: /auth#register');
+
+                return;
             }
 
             $userId = $this->users->create($name, $email, $phone !== '' ? $phone : null, password_hash($password, PASSWORD_DEFAULT));
@@ -124,15 +123,15 @@ final class AuthController extends Controller
 
             Auth::login($user);
             Auth::flash('success', 'Аккаунт создан. Добро пожаловать!');
-            $this->redirect('/account');
+            header('Location: /account');
         } catch (PDOException $exception) {
             error_log('Register: ' . $exception->getMessage());
             Auth::flash('error', 'Не удалось создать аккаунт: email уже используется.');
-            $this->redirect('/auth#register');
+            header('Location: /auth#register');
         } catch (Throwable $exception) {
             error_log('Register: ' . $exception->getMessage());
             Auth::flash('error', 'Не удалось создать аккаунт. Попробуйте позже.');
-            $this->redirect('/auth#register');
+            header('Location: /auth#register');
         }
     }
 
@@ -140,11 +139,43 @@ final class AuthController extends Controller
     {
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Не удалось завершить сеанс.');
-            $this->redirect('/');
+            header('Location: /');
+
+            return;
         }
 
         Auth::logout();
         Auth::flash('success', 'Вы вышли из аккаунта.');
-        $this->redirect('/');
+        header('Location: /');
+    }
+
+    private function validateRegistration(string $name, string $email, string $phone, string $password, string $passwordConfirm): ?string
+    {
+        $nameLength = mb_strlen($name, 'UTF-8');
+        if ($nameLength < 2 || $nameLength > 100) {
+            return 'Имя должно быть от 2 до 100 символов.';
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email, 'UTF-8') > 150) {
+            return 'Введите корректный email.';
+        }
+
+        if ($phone !== '') {
+            $digits = preg_replace('~\D~', '', $phone) ?? '';
+            if (strlen($digits) < 10 || strlen($digits) > 15 || preg_match('~\A\+?[\d\s\-\(\)]{10,25}\z~u', $phone) !== 1) {
+                return 'Введите корректный телефон.';
+            }
+        }
+
+        $passwordLength = mb_strlen($password, 'UTF-8');
+        if ($passwordLength < 8 || $passwordLength > 72) {
+            return 'Пароль должен быть от 8 до 72 символов.';
+        }
+
+        if (!hash_equals($password, $passwordConfirm)) {
+            return 'Пароли не совпадают.';
+        }
+
+        return null;
     }
 }

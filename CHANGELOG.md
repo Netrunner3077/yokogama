@@ -4,6 +4,16 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 и этот проект придерживается [Семантического версионирования](https://semver.org/lang/ru/).
 
+## [Unreleased]
+
+### Changed
+
+- Архитектура и каркас унифицированы с эталоном `sysadmin-notes`: `Core` (`Router`, `View`, `Auth`, `Database`, `Env`), контроллеры без базового класса, валидация внутри контроллеров, экранирование через `$escape` в шаблонах.
+- Добавлена модель `Page` с метаданными страниц и partial `breadcrumbs.php`; макеты переведены на структуру `layout.php` + `partials/` + `pages/` с массивами `scripts`/`headScripts`.
+- Модели переименованы в репозитории (`ProductRepository`, `BookingRepository`, `OrderRepository`, `UserRepository`) и `CartService`, используется `private readonly PDO`.
+- Frontend разделён на модули `navigation.js`, `animations.js`, `cart.js`, `chat.js`; CSS-модули приведены к именам `main.css`, `base.css`, `typography.css`, `cards.css`, `breadcrumbs.css`, `media.css`.
+- Добавлены `project-root/bin/check-db.php` и `docs/PDO.md`; Makefile и Dockerfile приведены к структуре эталона.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

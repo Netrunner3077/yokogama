@@ -8,15 +8,14 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --opt
 
 FROM php:8.3-fpm-alpine
 
-RUN docker-php-ext-install pdo pdo_mysql \
-    && mkdir -p /var/lib/php/sessions \
-    && chown -R www-data:www-data /var/lib/php/sessions
+RUN docker-php-ext-install pdo pdo_mysql
 
 WORKDIR /var/www/html
 
 COPY project-root/ /var/www/html/
 COPY --from=vendor /app/vendor /var/www/html/vendor
 
-RUN chown -R www-data:www-data /var/www/html
+RUN mkdir -p /var/lib/php/sessions \
+    && chown -R www-data:www-data /var/lib/php/sessions
 
 EXPOSE 9000

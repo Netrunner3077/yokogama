@@ -6,23 +6,23 @@ namespace App\Models;
 
 use PDO;
 
-final class Booking
+final class BookingRepository
 {
     public const STATUSES = ['new', 'confirmed', 'cancelled'];
 
-    public function __construct(private PDO $pdo)
+    public function __construct(private readonly PDO $pdo)
     {
     }
 
     public function create(array $data, ?int $userId): int
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'INSERT INTO bookings
                 (user_id, customer_name, phone, email, booking_date, booking_time, guests_count, comments, with_children, special_occasion)
              VALUES
                 (:user_id, :customer_name, :phone, :email, :booking_date, :booking_time, :guests_count, :comments, :with_children, :special_occasion)'
         );
-        $stmt->execute([
+        $statement->execute([
             'user_id' => $userId,
             'customer_name' => (string) $data['name'],
             'phone' => (string) $data['phone'],
@@ -40,12 +40,12 @@ final class Booking
 
     public function forUser(int $userId): array
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'SELECT * FROM bookings WHERE user_id = :user_id ORDER BY booking_date DESC, booking_time DESC, id DESC'
         );
-        $stmt->execute(['user_id' => $userId]);
+        $statement->execute(['user_id' => $userId]);
 
-        return $stmt->fetchAll();
+        return $statement->fetchAll();
     }
 
     public function all(): array
@@ -64,8 +64,8 @@ final class Booking
             return;
         }
 
-        $stmt = $this->pdo->prepare('UPDATE bookings SET status = :status WHERE id = :id');
-        $stmt->execute(['status' => $status, 'id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE bookings SET status = :status WHERE id = :id');
+        $statement->execute(['status' => $status, 'id' => $id]);
     }
 
     public function count(): int

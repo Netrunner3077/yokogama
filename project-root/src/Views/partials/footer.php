@@ -1,3 +1,10 @@
+<?php
+$escape = static fn (mixed $value): string => htmlspecialchars(
+    (string) $value,
+    ENT_QUOTES | ENT_SUBSTITUTE,
+    'UTF-8',
+);
+?>
 <footer id="ft">
     <div class="footer-content">
         <div class="footer-section">

@@ -5,31 +5,41 @@ declare(strict_types=1);
 namespace App\Core;
 
 use RuntimeException;
-use Throwable;
 
 final class View
 {
-    public static function render(string $template, array $data = [], bool $withLayout = true): void
+    public static function render(string $template, array $data = []): void
     {
-        echo self::capture($template, $data, $withLayout);
+        echo self::capture($template, $data);
     }
 
-    public static function capture(string $template, array $data = [], bool $withLayout = true): string
+    public static function capture(string $template, array $data = []): string
     {
-        $content = self::includeTemplate('pages/' . $template, $data);
-        if (!$withLayout) {
-            return $content;
+        ob_start();
+        try {
+            self::includeTemplate('pages/' . $template, $data);
+            $content = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
         }
 
-        return self::includeTemplate('layout', ['content' => $content] + $data);
+        ob_start();
+        try {
+            self::includeTemplate('layout', ['content' => $content] + $data);
+            $html = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        return $html;
     }
 
     public static function partial(string $template, array $data = []): void
     {
-        echo self::includeTemplate('partials/' . $template, $data);
+        self::includeTemplate('partials/' . $template, $data);
     }
 
-    private static function includeTemplate(string $template, array $data): string
+    private static function includeTemplate(string $template, array $data): void
     {
         if (!preg_match('~^[a-z0-9_-]+(?:/[a-z0-9_-]+)*$~', $template)) {
             throw new RuntimeException('Некорректное имя шаблона.');
@@ -40,15 +50,7 @@ final class View
             throw new RuntimeException('Шаблон не найден: ' . $template);
         }
 
-        ob_start();
-        try {
-            extract($data, EXTR_SKIP);
-            require $file;
-        } catch (Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
-
-        return (string) ob_get_clean();
+        extract($data, EXTR_SKIP);
+        require $file;
     }
 }

@@ -74,6 +74,13 @@ final class Auth
         ];
     }
 
+    public static function refresh(array $user): void
+    {
+        if (self::check()) {
+            self::login($user);
+        }
+    }
+
     public static function logout(): void
     {
         self::start();
@@ -132,13 +139,17 @@ final class Auth
 
     public static function csrfField(): string
     {
-        return '<input type="hidden" name="_csrf" value="' . e(self::csrfToken()) . '">';
+        return '<input type="hidden" name="_csrf" value="' . htmlspecialchars(
+            self::csrfToken(),
+            ENT_QUOTES | ENT_SUBSTITUTE,
+            'UTF-8',
+        ) . '">';
     }
 
     public static function verifyCsrf(): bool
     {
         self::start();
-        $token = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        $token = $_POST['_csrf'] ?? null;
         $stored = $_SESSION['_csrf'] ?? null;
 
         return is_string($token)

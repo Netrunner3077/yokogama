@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\View;
+use App\Models\CartService;
+use App\Models\Page;
 use Throwable;
 
 final class ErrorController
@@ -12,15 +14,9 @@ final class ErrorController
     public function notFound(): void
     {
         http_response_code(404);
-        View::render('404', [
-            'title' => 'Страница не найдена — Йокогама',
-            'description' => 'Запрошенная страница не найдена.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/'],
-                ['label' => '404'],
-            ],
-            'isHome' => false,
-        ]);
+        $data = Page::getData('404');
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('404', $data);
     }
 
     public function serverError(Throwable $exception): void
@@ -29,15 +25,9 @@ final class ErrorController
         http_response_code(500);
 
         try {
-            View::render('500', [
-                'title' => 'Ошибка сервера — Йокогама',
-                'description' => 'Внутренняя ошибка сервера.',
-                'breadcrumbs' => [
-                    ['label' => 'Главная', 'url' => '/'],
-                    ['label' => 'Ошибка'],
-                ],
-                'isHome' => false,
-            ]);
+            $data = Page::getData('500');
+            $data['cartCount'] = CartService::totalQuantity();
+            View::render('500', $data);
         } catch (Throwable $fallback) {
             error_log('Yokohama error page failed: ' . $fallback->getMessage());
             header('Content-Type: text/html; charset=UTF-8');

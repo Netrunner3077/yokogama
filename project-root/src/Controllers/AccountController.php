@@ -5,44 +5,41 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
-use App\Core\Controller;
-use App\Models\Booking;
-use App\Models\Order;
+use App\Core\View;
+use App\Models\BookingRepository;
+use App\Models\CartService;
+use App\Models\OrderRepository;
+use App\Models\Page;
 use PDO;
 
-final class AccountController extends Controller
+final class AccountController
 {
-    private Order $orders;
+    private OrderRepository $orders;
 
-    private Booking $bookings;
+    private BookingRepository $bookings;
 
     public function __construct(PDO $pdo)
     {
-        $this->orders = new Order($pdo);
-        $this->bookings = new Booking($pdo);
+        $this->orders = new OrderRepository($pdo);
+        $this->bookings = new BookingRepository($pdo);
     }
 
     public function index(): void
     {
         Auth::requireLogin();
         $userId = (int) Auth::id();
+
         $orders = $this->orders->forUser($userId);
         foreach ($orders as &$order) {
             $order['items'] = $this->orders->items((int) $order['id']);
         }
         unset($order);
 
-        $this->render('account', [
-            'title' => 'Личный кабинет — Йокогама',
-            'description' => 'Личный кабинет покупателя суши-бара Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Личный кабинет'],
-            ],
-            'isHome' => false,
-            'user' => Auth::user(),
-            'orders' => $orders,
-            'bookings' => $this->bookings->forUser($userId),
-        ]);
+        $data = Page::getData('account');
+        $data['user'] = Auth::user();
+        $data['orders'] = $orders;
+        $data['bookings'] = $this->bookings->forUser($userId);
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('account', $data);
     }
 }

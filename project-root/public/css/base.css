@@ -1,0 +1,40 @@
+body {
+    padding-top: var(--header-height);
+    margin: 0;
+    font-family: 'Noto Sans JP', Arial, sans-serif;
+    background: linear-gradient(135deg, #fefefe 0%, #fff8f8 100%);
+    color: var(--text-color);
+    line-height: 1.6;
+    position: relative;
+    overflow-x: hidden;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+        radial-gradient(circle at 20% 80%, rgba(188, 0, 45, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(248, 181, 0, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(44, 85, 48, 0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+.container {
+    max-width: var(--container-width);
+    margin: 0 auto;
+    padding: 0 var(--spacing-md);
+}
+
+.content {
+    min-height: 60vh;
+}
+
+.content-bare {
+    max-width: none;
+    padding: 0;
+}

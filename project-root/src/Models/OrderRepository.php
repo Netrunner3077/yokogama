@@ -8,13 +8,13 @@ use PDO;
 use RuntimeException;
 use Throwable;
 
-final class Order
+final class OrderRepository
 {
     public const STATUSES = ['new', 'processing', 'delivering', 'completed', 'cancelled'];
 
     public const PAYMENT_METHODS = ['cash', 'card_on_delivery', 'online'];
 
-    public function __construct(private PDO $pdo)
+    public function __construct(private readonly PDO $pdo)
     {
     }
 
@@ -32,13 +32,13 @@ final class Order
             $options = $data['options'] ?? [];
             $optionsJson = $options === [] ? null : json_encode($options, JSON_UNESCAPED_UNICODE);
 
-            $stmt = $this->pdo->prepare(
+            $statement = $this->pdo->prepare(
                 'INSERT INTO orders
                     (user_id, customer_name, phone, address, delivery_time, comment, options, status, payment_method, payment_token)
                  VALUES
                     (:user_id, :customer_name, :phone, :address, :delivery_time, :comment, :options, :status, :payment_method, :payment_token)'
             );
-            $stmt->execute([
+            $statement->execute([
                 'user_id' => $userId,
                 'customer_name' => (string) $data['name'],
                 'phone' => (string) $data['phone'],
@@ -52,8 +52,8 @@ final class Order
             ]);
 
             $orderId = (int) $this->pdo->lastInsertId();
-            $priceStmt = $this->pdo->prepare('SELECT price FROM products WHERE id = :id AND unavailable_at IS NULL');
-            $itemStmt = $this->pdo->prepare(
+            $priceStatement = $this->pdo->prepare('SELECT price FROM products WHERE id = :id AND unavailable_at IS NULL');
+            $itemStatement = $this->pdo->prepare(
                 'INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase)
                  VALUES (:order_id, :product_id, :quantity, :price)'
             );
@@ -66,14 +66,14 @@ final class Order
                     continue;
                 }
 
-                $priceStmt->execute(['id' => $productId]);
-                $price = $priceStmt->fetchColumn();
+                $priceStatement->execute(['id' => $productId]);
+                $price = $priceStatement->fetchColumn();
                 if ($price === false) {
                     throw new RuntimeException('Товар недоступен.');
                 }
 
                 $price = (float) $price;
-                $itemStmt->execute([
+                $itemStatement->execute([
                     'order_id' => $orderId,
                     'product_id' => $productId,
                     'quantity' => min(99, $quantity),
@@ -100,11 +100,11 @@ final class Order
         }
     }
 
-    public function find(int $id): ?array
+    public function findById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM orders WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        $order = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT * FROM orders WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $order = $statement->fetch();
 
         return $order === false ? null : $order;
     }
@@ -115,47 +115,47 @@ final class Order
             return null;
         }
 
-        $stmt = $this->pdo->prepare('SELECT * FROM orders WHERE payment_token = :token');
-        $stmt->execute(['token' => $token]);
-        $order = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT * FROM orders WHERE payment_token = :token');
+        $statement->execute(['token' => $token]);
+        $order = $statement->fetch();
 
         return $order === false ? null : $order;
     }
 
     public function items(int $orderId): array
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'SELECT oi.*, p.name, p.image_path
              FROM order_items oi
              JOIN products p ON oi.product_id = p.id
              WHERE oi.order_id = :order_id
              ORDER BY oi.id'
         );
-        $stmt->execute(['order_id' => $orderId]);
+        $statement->execute(['order_id' => $orderId]);
 
-        return $stmt->fetchAll();
+        return $statement->fetchAll();
     }
 
     public function markPaid(int $id): bool
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             "UPDATE orders
              SET paid_at = UTC_TIMESTAMP(), status = 'processing'
              WHERE id = :id AND paid_at IS NULL AND payment_method = 'online'"
         );
-        $stmt->execute(['id' => $id]);
+        $statement->execute(['id' => $id]);
 
-        return $stmt->rowCount() > 0;
+        return $statement->rowCount() > 0;
     }
 
     public function forUser(int $userId): array
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'SELECT * FROM orders WHERE user_id = :user_id ORDER BY created_at DESC, id DESC'
         );
-        $stmt->execute(['user_id' => $userId]);
+        $statement->execute(['user_id' => $userId]);
 
-        return $stmt->fetchAll();
+        return $statement->fetchAll();
     }
 
     public function all(): array
@@ -174,8 +174,8 @@ final class Order
             return;
         }
 
-        $stmt = $this->pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
-        $stmt->execute(['status' => $status, 'id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE orders SET status = :status WHERE id = :id');
+        $statement->execute(['status' => $status, 'id' => $id]);
     }
 
     public function count(): int

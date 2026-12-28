@@ -64,3 +64,62 @@ table.pricelist tbody th {
     font-size: 18pt;
     margin-top: var(--spacing-sm);
 }
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-bottom: var(--spacing-md);
+}
+
+.cart-table td,
+.cart-table th {
+    vertical-align: middle;
+}
+
+.cart-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 5px;
+    margin: 0;
+}
+
+.inline-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    width: auto;
+    max-width: none;
+}
+
+.quantity-input {
+    width: 70px;
+    padding: 6px 8px;
+    font-size: 14px;
+    margin: 0;
+}
+
+.cart-total-label {
+    text-align: right;
+    font-weight: bold;
+    font-size: 18pt;
+}
+
+.cart-total-value {
+    font-weight: bold;
+    font-size: 18pt;
+    color: var(--primary-color);
+}
+
+.cart-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}

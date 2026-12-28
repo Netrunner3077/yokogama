@@ -13,46 +13,44 @@
     </section>
 </header>
 
-<main class="container">
-    <article class="main-content fade-in">
-        <h2 class="text-center">Добро пожаловать в суши-бар Йокогама!</h2>
-        <p>У нас вы найдете аутентичные японские блюда, приготовленные с соблюдением традиционных рецептов:</p>
-        <ul>
-            <li>Сашими — свежайшие морепродукты</li>
-            <li>Суши — классические и авторские</li>
-            <li>Роллы — традиционные и современные</li>
-            <li>Соусы — домашнего приготовления</li>
-            <li><strong>Горячие блюда</strong> — темпура, террики и др.</li>
-            <li>Безалкогольные напитки <img src="/img/drink.jpg" alt="Напитки" class="inline-icon">:
-                <ul>
-                    <li>Японский чай</li>
-                    <li>Кофе по-восточному</li>
-                    <li>Освежающий мате</li>
-                </ul>
-            </li>
-        </ul>
+<article class="main-content fade-in">
+    <h2 class="text-center">Добро пожаловать в суши-бар Йокогама!</h2>
+    <p>У нас вы найдете аутентичные японские блюда, приготовленные с соблюдением традиционных рецептов:</p>
+    <ul>
+        <li>Сашими — свежайшие морепродукты</li>
+        <li>Суши — классические и авторские</li>
+        <li>Роллы — традиционные и современные</li>
+        <li>Соусы — домашнего приготовления</li>
+        <li><strong>Горячие блюда</strong> — темпура, террики и др.</li>
+        <li>Безалкогольные напитки <img src="/img/drink.jpg" alt="Напитки" class="inline-icon">:
+            <ul>
+                <li>Японский чай</li>
+                <li>Кофе по-восточному</li>
+                <li>Освежающий мате</li>
+            </ul>
+        </li>
+    </ul>
 
-        <h3><img src="/img/icons/japan-flag.svg" class="icon" alt=""> Участвуйте в нашей рекламной акции!</h3>
-        <ol>
-            <li>Посетите наш суши-бар между 16:00 и 19:00.</li>
-        </ol>
-        <div class="advertising">
-            <div>Время действительно только для будних дней.</div>
-            <div>В выходные — с 14:00 до 20:00.</div>
-        </div>
-        <ol start="2">
-            <li>Купите три суши или ролла.</li>
-            <li>Получите четвертый <span class="bigger">в подарок</span>!</li>
-        </ol>
+    <h3><img src="/img/icons/japan-flag.svg" class="icon" alt=""> Участвуйте в нашей рекламной акции!</h3>
+    <ol>
+        <li>Посетите наш суши-бар между 16:00 и 19:00.</li>
+    </ol>
+    <div class="advertising">
+        <div>Время действительно только для будних дней.</div>
+        <div>В выходные — с 14:00 до 20:00.</div>
+    </div>
+    <ol start="2">
+        <li>Купите три суши или ролла.</li>
+        <li>Получите четвертый <span class="bigger">в подарок</span>!</li>
+    </ol>
 
-        <div class="booking-masterpiece">
-            <div class="sakura-petal"></div>
-            <div class="sakura-petal"></div>
-            <div class="sakura-petal"></div>
-            <div class="sakura-petal"></div>
-            <div class="sakura-petal"></div>
-            <div class="sakura-petal"></div>
-            <a href="/order" class="booking-button booking-button--hero">席を予約する</a>
-        </div>
-    </article>
-</main>
+    <div class="booking-masterpiece">
+        <div class="sakura-petal"></div>
+        <div class="sakura-petal"></div>
+        <div class="sakura-petal"></div>
+        <div class="sakura-petal"></div>
+        <div class="sakura-petal"></div>
+        <div class="sakura-petal"></div>
+        <a href="/order" class="booking-button booking-button--hero">席を予約する</a>
+    </div>
+</article>

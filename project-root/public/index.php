@@ -15,13 +15,16 @@ use App\Controllers\PageController;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Router;
+use Closure;
+use Throwable;
 
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if (PHP_SAPI === 'cli-server') {
     $path = rawurldecode(explode('?', $uri, 2)[0]);
-    if ($path !== '/' && is_file(__DIR__ . $path)) {
+    $assetPattern = '~\A/(?:css|js|img|fonts)/(?:[\w-]+/)*[\w-][\w.-]*\.(?:css|js|jpe?g|png|webp|gif|svg|ico|woff2?|ttf|eot)\z~i';
+    if (preg_match($assetPattern, $path) && is_file(__DIR__ . $path)) {
         return false;
     }
 }
@@ -47,10 +50,10 @@ $authController = static fn (): AuthController => new AuthController(Database::c
 $accountController = static fn (): AccountController => new AccountController(Database::connection());
 $adminController = static fn (): AdminController => new AdminController(Database::connection());
 
-$action = static function (Closure $factory, string $actionMethod): Closure {
-    return static function (...$arguments) use ($factory, $actionMethod): void {
-        $instance = $factory();
-        $instance->$actionMethod(...$arguments);
+$action = static function (Closure $controller, string $methodName): Closure {
+    return static function (...$arguments) use ($controller, $methodName): void {
+        $instance = $controller();
+        $instance->$methodName(...$arguments);
     };
 };
 
@@ -119,9 +122,17 @@ $router->get('/{slug}.html', static function (string $slug): void {
 header('Content-Type: text/html; charset=UTF-8');
 
 $errorController = new ErrorController();
+$headRequest = $method === 'HEAD';
+if ($headRequest) {
+    ob_start();
+}
 
 try {
     $router->dispatch($uri, $method, $errorController->notFound(...));
 } catch (Throwable $exception) {
     $errorController->serverError($exception);
+} finally {
+    if ($headRequest) {
+        ob_end_clean();
+    }
 }

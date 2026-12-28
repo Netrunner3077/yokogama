@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Controller;
+use App\Core\View;
+use App\Models\CartService;
+use App\Models\Page;
 
-final class HomeController extends Controller
+final class HomeController
 {
     public function index(): void
     {
-        $this->render('home', [
-            'title' => 'Главная — Йокогама',
-            'description' => 'Суши-бар Йокогама: сашими, суши, роллы, бронирование столиков и доставка.',
-            'isHome' => true,
-        ]);
+        $data = Page::getData('home');
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('home', $data);
     }
 }
