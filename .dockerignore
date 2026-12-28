@@ -1,3 +1,42 @@
+# Git
 .git
-tmp
-*.md
+.gitignore
+
+# IDE
+.vscode
+.idea
+
+# Documentation and AI notes
+README.md
+CHANGELOG.md
+LICENSE
+AGENTS.md
+docs/
+database/
+tests/
+.github/
+
+# Docker service files
+docker-compose.yml
+Makefile
+.dockerignore
+
+# Environment and secrets
+**/.env
+**/.env.*
+.env
+
+# Composer dependencies are installed inside the image
+project-root/vendor/
+
+# Logs and temporary
+*.log
+tmp/
+*.tmp
+
+# Node
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

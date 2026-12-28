@@ -1,5 +1,4 @@
-/* Футер */
-footer {
+﻿footer {
     background: linear-gradient(135deg, #2c2c2c, #1a1a1a);
     color: white;
     padding: var(--spacing-lg) 0 var(--spacing-md);
@@ -8,7 +7,6 @@ footer {
     overflow: hidden;
     margin-top: var(--spacing-lg);
 }
-
 footer::before {
     content: '';
     position: absolute;
@@ -18,7 +16,6 @@ footer::before {
     height: 2px;
     background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
 }
-
 .footer-content {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -27,7 +24,6 @@ footer::before {
     margin: 0 auto;
     padding: 0 var(--spacing-md);
 }
-
 .footer-section h3 {
     color: var(--accent-color);
     font-family: 'Yuji Syuku', serif;
@@ -36,13 +32,11 @@ footer::before {
     border-bottom: 2px solid var(--primary-color);
     padding-bottom: var(--spacing-sm);
 }
-
 .footer-contact {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
 }
-
 .contact-item {
     display: flex;
     align-items: center;
@@ -52,12 +46,10 @@ footer::before {
     border-radius: var(--border-radius-small);
     transition: all 0.3s ease;
 }
-
 .contact-item:hover {
     background: rgba(255, 255, 255, 0.1);
     transform: translateX(5px);
 }
-
 .contact-icon {
     width: 40px;
     height: 40px;
@@ -68,26 +60,22 @@ footer::before {
     justify-content: center;
     font-size: 16pt;
 }
-
 .business-hours {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
 }
-
 .hours-row {
     display: flex;
     justify-content: space-between;
     padding: var(--spacing-xs) 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-
 .social-links {
     display: flex;
     gap: var(--spacing-md);
     margin-top: var(--spacing-md);
 }
-
 .social-link {
     width: 45px;
     height: 45px;
@@ -101,12 +89,10 @@ footer::before {
     transition: all 0.3s ease;
     font-size: 18pt;
 }
-
 .social-link:hover {
     background: var(--primary-color);
     transform: translateY(-3px);
 }
-
 .footer-bottom {
     text-align: center;
     margin-top: var(--spacing-lg);
