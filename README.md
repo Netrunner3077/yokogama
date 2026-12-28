@@ -1,4 +1,4 @@
-# Yokogama Sushi Bar
+﻿# Yokogama Sushi Bar
 
 Веб-приложение сети суши-баров «Йокогама»: каталог блюд, корзина, оформление заказа на вынос, бронирование столиков, личный кабинет, админ-панель и чат-бот поддержки.
 
@@ -151,8 +151,8 @@ node --check project-root/public/js/chat.js
 
 ## Как внести вклад
 
-1. Создайте ветку от `develop` под задачу: `git checkout -b feature/MR-XX-название`.
-2. Внесите изменения и коммиты на английском: `[MR-XX] English commit message`.
+1. Создайте ветку от `develop` под задачу: `git checkout -b feature/PHP-XX-название`.
+2. Внесите изменения и коммиты на английском: `[PHP-XX] English commit message`.
 3. Откройте Pull Request в `develop` с описанием изменений и чек-листом проверок.
 4. Релизы выпускаются через `release/x.y.z` с обновлением `CHANGELOG.md` и аннотированным тегом. Подробнее — `docs/BRANCHES.md`.
 
