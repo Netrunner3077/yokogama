@@ -1,8 +1,12 @@
-<?php if (!empty($flashes)): ?>
-    <div class="alerts container">
+<?php if ($flashes !== []): ?>
+    <div class="flash-list" aria-live="polite">
         <?php foreach ($flashes as $flash): ?>
-            <div class="alert alert-<?= ($flash['type'] ?? '') === 'error' ? 'error' : 'success' ?>">
-                <?= e($flash['message'] ?? '') ?>
+            <?php
+            $type = ($flash['type'] ?? '') === 'success' ? 'success' : 'error';
+            $message = (string) ($flash['message'] ?? '');
+            ?>
+            <div class="flash flash-<?= $type ?>" role="<?= $type === 'error' ? 'alert' : 'status' ?>">
+                <?= htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
             </div>
         <?php endforeach; ?>
     </div>

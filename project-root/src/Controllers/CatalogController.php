@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Controller;
-use App\Models\Product;
+use App\Core\View;
+use App\Models\CartService;
+use App\Models\Page;
+use App\Models\ProductRepository;
 use PDO;
 
-final class CatalogController extends Controller
+final class CatalogController
 {
-    private Product $products;
+    private ProductRepository $products;
 
     public function __construct(PDO $pdo)
     {
-        $this->products = new Product($pdo);
+        $this->products = new ProductRepository($pdo);
     }
 
     public function index(): void
@@ -34,18 +36,12 @@ final class CatalogController extends Controller
             $products = $this->products->available();
         }
 
-        $this->render('catalog', [
-            'title' => 'Каталог — Йокогама',
-            'description' => 'Каталог блюд суши-бара Йокогама: сашими, суши, роллы.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Каталог'],
-            ],
-            'isHome' => false,
-            'categories' => $this->products->categories(),
-            'products' => $products,
-            'currentCategory' => $currentCategory,
-        ]);
+        $data = Page::getData('catalog');
+        $data['categories'] = $this->products->categories();
+        $data['products'] = $products;
+        $data['currentCategory'] = $currentCategory;
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('catalog', $data);
     }
 
     public function category(string $slug, string $title, string $japaneseTitle): void
@@ -57,18 +53,18 @@ final class CatalogController extends Controller
             return;
         }
 
-        $this->render('category', [
-            'title' => $title . ' — Йокогама',
-            'description' => $title . ' в суши-баре Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Каталог', 'url' => '/catalog'],
-                ['label' => $title],
-            ],
-            'isHome' => false,
-            'category' => $category,
-            'japaneseTitle' => $japaneseTitle,
-            'products' => $this->products->byCategorySlug($slug),
-        ]);
+        $data = Page::getData('category');
+        $data['title'] = $title . ' — Йокогама';
+        $data['description'] = $title . ' в суши-баре Йокогама.';
+        $data['breadcrumbs'] = [
+            Page::HOME_LINK,
+            ['url' => '/catalog', 'label' => 'Каталог'],
+            ['label' => $title],
+        ];
+        $data['category'] = $category;
+        $data['japaneseTitle'] = $japaneseTitle;
+        $data['products'] = $this->products->byCategorySlug($slug);
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('category', $data);
     }
 }

@@ -37,7 +37,8 @@ jobs:
           node-version: '20'
       - name: Check JavaScript syntax
         run: |
-          node --check project-root/public/js/main.js
-          node --check project-root/public/js/chat.js
+          for file in project-root/public/js/*.js; do
+            node --check "$file"
+          done
       - name: Validate docker compose configuration
         run: cp .env.example .env && docker compose config --quiet

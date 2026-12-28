@@ -6,9 +6,9 @@ namespace App\Models;
 
 use PDO;
 
-final class Product
+final class ProductRepository
 {
-    public function __construct(private PDO $pdo)
+    public function __construct(private readonly PDO $pdo)
     {
     }
 
@@ -19,18 +19,18 @@ final class Product
 
     public function findCategoryBySlug(string $slug): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name, slug FROM categories WHERE slug = :slug');
-        $stmt->execute(['slug' => $slug]);
-        $category = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT id, name, slug FROM categories WHERE slug = :slug');
+        $statement->execute(['slug' => $slug]);
+        $category = $statement->fetch();
 
         return $category === false ? null : $category;
     }
 
     public function findCategoryById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT id, name, slug FROM categories WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        $category = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT id, name, slug FROM categories WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $category = $statement->fetch();
 
         return $category === false ? null : $category;
     }
@@ -47,30 +47,30 @@ final class Product
             )->fetchAll();
         }
 
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'SELECT p.*, c.name AS category_name, c.slug AS category_slug
              FROM products p
              JOIN categories c ON p.category_id = c.id
              WHERE p.unavailable_at IS NULL AND p.category_id = :category_id
              ORDER BY p.id'
         );
-        $stmt->execute(['category_id' => $categoryId]);
+        $statement->execute(['category_id' => $categoryId]);
 
-        return $stmt->fetchAll();
+        return $statement->fetchAll();
     }
 
     public function byCategorySlug(string $slug): array
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'SELECT p.*, c.name AS category_name, c.slug AS category_slug
              FROM products p
              JOIN categories c ON p.category_id = c.id
              WHERE c.slug = :slug AND p.unavailable_at IS NULL
              ORDER BY p.id'
         );
-        $stmt->execute(['slug' => $slug]);
+        $statement->execute(['slug' => $slug]);
 
-        return $stmt->fetchAll();
+        return $statement->fetchAll();
     }
 
     public function all(): array
@@ -83,31 +83,31 @@ final class Product
         )->fetchAll();
     }
 
-    public function find(int $id): ?array
+    public function findById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM products WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        $product = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT * FROM products WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $product = $statement->fetch();
 
         return $product === false ? null : $product;
     }
 
-    public function findAvailable(int $id): ?array
+    public function findAvailableById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM products WHERE id = :id AND unavailable_at IS NULL');
-        $stmt->execute(['id' => $id]);
-        $product = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT * FROM products WHERE id = :id AND unavailable_at IS NULL');
+        $statement->execute(['id' => $id]);
+        $product = $statement->fetch();
 
         return $product === false ? null : $product;
     }
 
     public function create(array $data): int
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'INSERT INTO products (category_id, name, description, price, image_path, unavailable_at)
              VALUES (:category_id, :name, :description, :price, :image_path, :unavailable_at)'
         );
-        $stmt->execute([
+        $statement->execute([
             'category_id' => (int) $data['category_id'],
             'name' => (string) $data['name'],
             'description' => (string) $data['description'],
@@ -121,7 +121,7 @@ final class Product
 
     public function update(int $id, array $data): void
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'UPDATE products
              SET category_id = :category_id,
                  name = :name,
@@ -131,7 +131,7 @@ final class Product
                  unavailable_at = :unavailable_at
              WHERE id = :id'
         );
-        $stmt->execute([
+        $statement->execute([
             'id' => $id,
             'category_id' => (int) $data['category_id'],
             'name' => (string) $data['name'],
@@ -145,14 +145,14 @@ final class Product
     public function setUnavailable(int $id, bool $unavailable): void
     {
         if ($unavailable) {
-            $stmt = $this->pdo->prepare('UPDATE products SET unavailable_at = UTC_TIMESTAMP() WHERE id = :id');
-            $stmt->execute(['id' => $id]);
+            $statement = $this->pdo->prepare('UPDATE products SET unavailable_at = UTC_TIMESTAMP() WHERE id = :id');
+            $statement->execute(['id' => $id]);
 
             return;
         }
 
-        $stmt = $this->pdo->prepare('UPDATE products SET unavailable_at = NULL WHERE id = :id');
-        $stmt->execute(['id' => $id]);
+        $statement = $this->pdo->prepare('UPDATE products SET unavailable_at = NULL WHERE id = :id');
+        $statement->execute(['id' => $id]);
     }
 
     public function groupedByCategory(): array

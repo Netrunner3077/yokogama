@@ -1,10 +1,18 @@
 # Yokogama Sushi Bar
 
-Веб-приложение сети суши-баров «Йокогама»: каталог блюд, корзина, оформление заказа на вынос, бронирование столиков, личный кабинет, админ-панель и чат-бот поддержки.
+> Веб-приложение сети суши-баров **«Йокогама»**: каталог блюд, корзина, заказ на вынос, бронирование столиков, личный кабинет и админ-панель.
 
-## Зачем это нужно?
+[![Версия](https://img.shields.io/badge/версия-0.3.0-blue.svg)](CHANGELOG.md)
+[![Стек](https://img.shields.io/badge/стек-PHP%208.3%20%2B%20MySQL%208.0-orange.svg)](#технологии)
+[![Лицензия](https://img.shields.io/badge/лицензия-MIT-green.svg)](LICENSE)
 
-Проект решает задачу цифровизации ресторанного бизнеса: клиенты могут посмотреть меню и цены, собрать заказ, оформить доставку или забронировать столик без звонка, а администратор — управлять меню, заказами и бронированиями. Приложение построено на собственной MVC-архитектуре без PHP-фреймворка и упаковано в Docker.
+---
+
+## О проекте
+
+**Йокогама** — учебный веб-проект, развиваемый как интернет-магазин суши-бара. Приложение построено на собственной MVC-архитектуре без PHP-фреймворка, использует PDO/MySQL, Docker Compose и модульную вёрстку. Проект повторяет спринт **sysadmin-notes** по архитектуре, соглашениям и процессу.
+
+Проект решает задачу цифровизации ресторанного бизнеса: клиенты могут посмотреть меню и цены, собрать заказ, оформить доставку или забронировать столик без звонка, а администратор — управлять меню, заказами и бронированиями.
 
 ## Технологии
 
@@ -32,17 +40,30 @@ yokohama
 ├── docs
 │   ├── DATABASE.md
 │   ├── ERD.md
+│   ├── PDO.md
 │   ├── SPEC.md
 │   ├── SESSION_NOTES.md
 │   └── BRANCHES.md
 ├── project-root
+│   ├── bin
+│   │   └── check-db.php
 │   ├── composer.json
 │   ├── composer.lock
 │   ├── public
 │   │   ├── css
+│   │   │   ├── main.css
+│   │   │   ├── variables.css
+│   │   │   ├── reset.css
+│   │   │   ├── base.css
+│   │   │   ├── typography.css
+│   │   │   └── ...
 │   │   ├── fonts
 │   │   ├── img
 │   │   ├── js
+│   │   │   ├── navigation.js
+│   │   │   ├── animations.js
+│   │   │   ├── cart.js
+│   │   │   └── chat.js
 │   │   └── index.php
 │   ├── src
 │   │   ├── Controllers
@@ -110,6 +131,12 @@ make test          запустить unit-тесты
 make clean         остановить всё и удалить volume
 ```
 
+Проверка подключения к БД из CLI:
+
+```bash
+docker compose exec php php bin/check-db.php
+```
+
 ## Демо-аккаунты
 
 - Администратор: `admin@yokohama.ru` / `Admin123!`
@@ -134,11 +161,10 @@ make clean         остановить всё и удалить volume
 docker compose config --quiet
 docker compose exec nginx nginx -t
 docker compose exec php php tests/run.php
-node --check project-root/public/js/main.js
-node --check project-root/public/js/chat.js
+for file in project-root/public/js/*.js; do node --check "$file"; done
 ```
 
-В GitHub Actions (`.github/workflows/ci.yml`) выполняются `composer validate`, `php -l`, unit-тесты, `node --check` и проверка `docker compose config`.
+В GitHub Actions (`.github/workflows/ci.yml`) выполняются `composer validate`, `php -l`, unit-тесты, `node --check` всех JS-файлов и проверка `docker compose config`.
 
 ## Безопасность
 

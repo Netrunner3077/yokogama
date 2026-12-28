@@ -5,42 +5,43 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
-use App\Core\Controller;
-use App\Models\Cart;
+use App\Core\View;
+use App\Models\CartService;
+use App\Models\Page;
 use PDO;
 
-final class CartController extends Controller
+final class CartController
 {
-    private Cart $cart;
+    private CartService $cart;
 
     public function __construct(PDO $pdo)
     {
-        $this->cart = new Cart($pdo);
+        $this->cart = new CartService($pdo);
     }
 
     public function index(): void
     {
-        $this->render('cart', [
-            'title' => 'Корзина — Йокогама',
-            'description' => 'Корзина покупателя суши-бара Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Корзина'],
-            ],
-            'isHome' => false,
-            'items' => $this->cart->items(),
-            'total' => $this->cart->total(),
-        ]);
+        $data = Page::getData('cart');
+        $data['items'] = $this->cart->items();
+        $data['total'] = $this->cart->total();
+        $data['cartCount'] = $this->cart->items() === [] ? 0 : CartService::totalQuantity();
+        View::render('cart', $data);
     }
 
     public function add(): void
     {
         if (!Auth::verifyCsrf()) {
             if ($this->isAjax()) {
-                $this->json(['status' => 'error', 'message' => 'Сессия устарела. Обновите страницу.'], 419);
+                http_response_code(419);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['status' => 'error', 'message' => 'Сессия устарела. Обновите страницу.'], JSON_UNESCAPED_UNICODE);
+
+                return;
             }
             Auth::flash('error', 'Сессия устарела. Повторите добавление.');
-            $this->redirect('/cart');
+            header('Location: /cart');
+
+            return;
         }
 
         $productId = (int) ($_POST['product_id'] ?? 0);
@@ -53,9 +54,16 @@ final class CartController extends Controller
 
         if ($this->isAjax()) {
             if (!$added) {
-                $this->json(['status' => 'error', 'message' => 'Товар недоступен или не найден.'], 422);
+                http_response_code(422);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['status' => 'error', 'message' => 'Товар недоступен или не найден.'], JSON_UNESCAPED_UNICODE);
+
+                return;
             }
-            $this->json(['status' => 'success', 'count' => Cart::totalQuantity()]);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['status' => 'success', 'count' => CartService::totalQuantity()], JSON_UNESCAPED_UNICODE);
+
+            return;
         }
 
         if ($added) {
@@ -63,14 +71,16 @@ final class CartController extends Controller
         } else {
             Auth::flash('error', 'Товар недоступен или не найден.');
         }
-        $this->redirect('/cart');
+        header('Location: /cart');
     }
 
     public function remove(): void
     {
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите действие.');
-            $this->redirect('/cart');
+            header('Location: /cart');
+
+            return;
         }
 
         $productId = (int) ($_POST['product_id'] ?? 0);
@@ -78,14 +88,16 @@ final class CartController extends Controller
             $this->cart->remove($productId);
             Auth::flash('success', 'Блюдо удалено из корзины.');
         }
-        $this->redirect('/cart');
+        header('Location: /cart');
     }
 
     public function update(): void
     {
         if (!Auth::verifyCsrf()) {
             Auth::flash('error', 'Сессия устарела. Повторите действие.');
-            $this->redirect('/cart');
+            header('Location: /cart');
+
+            return;
         }
 
         $productId = (int) ($_POST['product_id'] ?? 0);
@@ -94,7 +106,7 @@ final class CartController extends Controller
             $this->cart->setQuantity($productId, $quantity);
             Auth::flash('success', 'Количество обновлено.');
         }
-        $this->redirect('/cart');
+        header('Location: /cart');
     }
 
     private function isAjax(): bool

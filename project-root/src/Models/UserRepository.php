@@ -8,43 +8,48 @@ use PDO;
 
 final class UserRepository
 {
-    public function __construct(private PDO $pdo)
+    public function __construct(private readonly PDO $pdo)
     {
+    }
+
+    public function count(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     }
 
     public function findById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        $user = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT * FROM users WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $user = $statement->fetch();
 
         return $user === false ? null : $user;
     }
 
     public function findByEmail(string $email): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE email = :email');
-        $stmt->execute(['email' => $email]);
-        $user = $stmt->fetch();
+        $statement = $this->pdo->prepare('SELECT * FROM users WHERE email = :email');
+        $statement->execute(['email' => $email]);
+        $user = $statement->fetch();
 
         return $user === false ? null : $user;
     }
 
     public function emailExists(string $email): bool
     {
-        $stmt = $this->pdo->prepare('SELECT 1 FROM users WHERE email = :email');
-        $stmt->execute(['email' => $email]);
+        $statement = $this->pdo->prepare('SELECT 1 FROM users WHERE email = :email');
+        $statement->execute(['email' => $email]);
 
-        return $stmt->fetchColumn() !== false;
+        return $statement->fetchColumn() !== false;
     }
 
     public function create(string $name, string $email, ?string $phone, string $passwordHash, string $role = 'user'): int
     {
-        $stmt = $this->pdo->prepare(
+        $statement = $this->pdo->prepare(
             'INSERT INTO users (name, email, phone, password_hash, role)
              VALUES (:name, :email, :phone, :password_hash, :role)'
         );
-        $stmt->execute([
+        $statement->execute([
             'name' => $name,
             'email' => $email,
             'phone' => $phone,
@@ -53,10 +58,5 @@ final class UserRepository
         ]);
 
         return (int) $this->pdo->lastInsertId();
-    }
-
-    public function count(): int
-    {
-        return (int) $this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     }
 }

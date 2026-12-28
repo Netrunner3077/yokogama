@@ -22,3 +22,27 @@ section {
     background: linear-gradient(135deg, #fff8f8, #fff8e8);
     border-left: 4px solid var(--accent-color);
 }
+
+.flash-list {
+    margin: var(--spacing-md) 0 0;
+}
+
+.flash {
+    padding: 14px 18px;
+    border-radius: var(--border-radius-small);
+    margin-bottom: var(--spacing-sm);
+    border: 1px solid transparent;
+    font-size: 14pt;
+}
+
+.flash-success {
+    background: #d4edda;
+    color: #155724;
+    border-color: #c3e6cb;
+}
+
+.flash-error {
+    background: #f8d7da;
+    color: #721c24;
+    border-color: #f5c6cb;
+}

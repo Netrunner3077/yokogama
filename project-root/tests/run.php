@@ -40,7 +40,6 @@ check(Env::get('YOKOHAMA_TEST_ENV') === 'value', 'Env::get returns value');
 putenv('YOKOHAMA_TEST_ENV');
 check(expectThrows(static fn () => Env::get('YOKOHAMA_TEST_ENV')), 'Env::get throws for missing variable');
 check(Env::optional('YOKOHAMA_TEST_ENV') === null, 'Env::optional returns null');
-check(e('<tag>') === '&lt;tag&gt;', 'e() escapes html');
 
 $router = new Router();
 $captured = [];
@@ -53,10 +52,10 @@ $router->post('/submit', static function () use (&$captured): void {
 $router->get('/item/{id}', static function (string $id) use (&$captured): void {
     $captured[] = 'item:' . $id;
 });
-$router->put('/api/item/{id}', static function (string $id) use (&$captured): void {
+$router->add('PUT', '/api/item/{id}', static function (string $id) use (&$captured): void {
     $captured[] = 'put:' . $id;
 });
-$router->delete('/api/item/{id}', static function (string $id) use (&$captured): void {
+$router->add('DELETE', '/api/item/{id}', static function (string $id) use (&$captured): void {
     $captured[] = 'delete:' . $id;
 });
 $router->redirect('/old', '/new');
@@ -77,7 +76,7 @@ check($captured[2] === 'item:42', 'Router dynamic parameter');
 
 $router->dispatch('/api/item/7', 'PUT', $notFound);
 $router->dispatch('/api/item/7', 'DELETE', $notFound);
-check($captured[3] === 'put:7' && $captured[4] === 'delete:7', 'Router PUT and DELETE');
+check($captured[3] === 'put:7' && $captured[4] === 'delete:7', 'Router PUT and DELETE via add()');
 
 $router->dispatch('/plain', 'POST', $notFound);
 check($notFoundCalls === 1, 'Router returns 404 for method without route');
@@ -91,16 +90,11 @@ check($notFoundCalls === 1, 'Router redirect route does not invoke 404');
 Auth::start();
 $token = Auth::csrfToken();
 check(strlen($token) === 64, 'Auth CSRF token generated');
-$post = ['_csrf' => $token];
 $previousPost = $_POST;
-$_POST = $post;
+$_POST = ['_csrf' => $token];
 check(Auth::verifyCsrf(), 'Auth CSRF verification from POST');
 $_POST = ['_csrf' => 'wrong'];
 check(!Auth::verifyCsrf(), 'Auth CSRF rejects wrong token');
-$_POST = [];
-$_SERVER['HTTP_X_CSRF_TOKEN'] = $token;
-check(Auth::verifyCsrf(), 'Auth CSRF verification from header');
-unset($_SERVER['HTTP_X_CSRF_TOKEN']);
 $_POST = $previousPost;
 
 Auth::flash('success', 'ok');

@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Controller;
-use App\Models\Product;
+use App\Core\View;
+use App\Models\CartService;
+use App\Models\Page;
+use App\Models\ProductRepository;
 use PDO;
 
-final class PageController extends Controller
+final class PageController
 {
-    private Product $products;
+    private ProductRepository $products;
 
     public function __construct(PDO $pdo)
     {
-        $this->products = new Product($pdo);
+        $this->products = new ProductRepository($pdo);
     }
 
     public function pricelist(): void
@@ -25,23 +27,17 @@ final class PageController extends Controller
             $count += count($group['products']);
         }
 
-        $this->render('pricelist', [
-            'title' => 'Прайс-лист — Йокогама',
-            'description' => 'Прайс-лист суши-бара Йокогама.',
-            'breadcrumbs' => [
-                ['label' => 'Главная', 'url' => '/#hd'],
-                ['label' => 'Прайс-лист'],
-            ],
-            'isHome' => false,
-            'groups' => $groups,
-            'count' => $count,
-        ]);
+        $data = Page::getData('pricelist');
+        $data['groups'] = $groups;
+        $data['count'] = $count;
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('pricelist', $data);
     }
 
     public function chat(): void
     {
-        $this->render('chat', [
-            'title' => 'Чат-бот поддержки — Йокогама',
-        ], false);
+        $data = Page::getData('chat');
+        $data['cartCount'] = CartService::totalQuantity();
+        View::render('chat', $data);
     }
 }
